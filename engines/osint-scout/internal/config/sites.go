@@ -16,23 +16,23 @@ type SitesConfig struct {
 
 // SiteDefinition describes how to probe a single public platform.
 type SiteDefinition struct {
-	Name            string            `yaml:"name"`
-	Category        string            `yaml:"category"`
-	URL             string            `yaml:"url"`
-	ProbeURL        string            `yaml:"probe_url,omitempty"`
-	Method          string            `yaml:"method"` // json_api | og_meta | body_contains | status_code
-	ExistsStatus    int               `yaml:"exists_status"`
-	NotFoundStatus  int               `yaml:"not_found_status"`
-	JSONArrayFirst  bool              `yaml:"json_array_first,omitempty"`
-	NotFoundStrings []string          `yaml:"not_found_strings,omitempty"`
-	Extract         map[string]string `yaml:"extract,omitempty"`
+	Name            string            `yaml:"name" json:"name"`
+	Category        string            `yaml:"category" json:"category"`
+	URL             string            `yaml:"url" json:"url"`
+	ProbeURL        string            `yaml:"probe_url,omitempty" json:"probe_url,omitempty"`
+	Method          string            `yaml:"method" json:"method"` // json_api | og_meta | body_contains | status_code
+	ExistsStatus    int               `yaml:"exists_status" json:"exists_status"`
+	NotFoundStatus  int               `yaml:"not_found_status" json:"not_found_status"`
+	JSONArrayFirst  bool              `yaml:"json_array_first,omitempty" json:"json_array_first,omitempty"`
+	NotFoundStrings []string          `yaml:"not_found_strings,omitempty" json:"not_found_strings,omitempty"`
+	Extract         map[string]string `yaml:"extract,omitempty" json:"extract,omitempty"`
 }
 
 // ManualSite represents a login-walled platform provided only as a manual link.
 type ManualSite struct {
-	Name     string `yaml:"name"`
-	Category string `yaml:"category"`
-	URL      string `yaml:"url"`
+	Name     string `yaml:"name" json:"name"`
+	Category string `yaml:"category" json:"category"`
+	URL      string `yaml:"url" json:"url"`
 }
 
 // EffectiveProbeURL returns probe_url if set, otherwise falls back to url.

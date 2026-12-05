@@ -1,26 +1,69 @@
 # ctfkit
 
-Modular cybersecurity & CTF automation toolkit.
+Modular cybersecurity & CTF automation toolkit — hybrid **Go engines** + **Python CLI orchestrator**.
 
 ## Project Structure
 
 ```text
 ctfkit/
 ├── cli/
-│   ├── main.py          # CLI entry point
-│   ├── core/            # Shared utilities, config, runner
-│   └── modules/         # Task & workflow modules
+│   ├── main.py                  # CLI entry point (argparse)
+│   ├── core/
+│   │   ├── runner.py            # Safe subprocess runner for compiled engines
+│   │   └── reporter.py          # Rich terminal tables, JSON, Markdown + Mermaid reports
+│   ├── modules/
+│   │   └── osint.py             # `osint` command group
+│   └── tests/                   # Python unit tests
 ├── engines/
-│   ├── fastbrute/       # High-speed brute-force / fuzzing engine
-│   ├── flaghunt/        # Automated flag discovery & extraction engine
-│   └── osint-scout/     # OSINT reconnaissance engine
-├── templates/           # Reusable report & payload templates
-└── Makefile             # Build, test, and run shortcuts
+│   ├── osint-scout/             # Go OSINT engine (username footprint + file metadata + auto-pivot)
+│   ├── fastbrute/               # (planned) High-speed brute-force / fuzzing engine
+│   └── flaghunt/                # (planned) Automated flag discovery & extraction engine
+├── templates/
+│   └── osint/sites.yaml         # Extensible YAML platform definitions
+└── Makefile                     # Build, test, and run shortcuts
 ```
 
-## Status
+## Quick Start
 
-Work in progress — initial repository structure and tooling setup.
+### 1. Build Engine & Run Tests
+
+```bash
+make build
+make test
+```
+
+### 2. OSINT Usage (`osint-scout`)
+
+List configured public platforms:
+```bash
+python3 -m cli.main osint sites
+```
+
+Check public username footprint with Auto-Pivot & export JSON + Markdown/Mermaid report:
+```bash
+python3 -m cli.main osint username <handle> \
+  --category all \
+  --workers 8 \
+  --out-json report.json \
+  --out-md report.md
+```
+
+Extract forensic/OSINT metadata (JPEG EXIF + GPS, PNG `tEXt`/`zTXt`/`iTXt`, PDF Info/XMP):
+```bash
+python3 -m cli.main osint meta ./challenge_dir --recursive --out-md meta_report.md
+```
+
+## OSINT Scope & Ethical Boundaries
+
+`osint-scout` is built strictly for **CTF challenges, authorized security research, and public/passive reconnaissance**:
+- **Tier 1 (Public JSON APIs):** GitHub, GitLab, Reddit, HackerNews, Dev.to, Keybase, Mastodon, Chess.com, Lichess, DockerHub, Gravatar.
+- **Tier 2 (Public Profiles / OpenGraph Meta):** Telegram (`t.me`), YouTube, Linktree, Medium, Twitch, Steam, PyPI, npm, SoundCloud, Pastebin.
+- **Tier 3 (Login-Walled / Anti-Bot):** Instagram, X, LinkedIn, TikTok, Facebook are **not** scraped automatically; they are provided as **Manual Pivot Links** in reports.
+- **No intrusive scanning, no login/CAPTCHA bypass, no private PII/phone-number harvesting.**
+
+## Adding New Platforms
+
+Edit [templates/osint/sites.yaml](templates/osint/sites.yaml) to add new public platforms without recompiling Go code. Supported methods: `json_api`, `og_meta`, `body_contains`, and `status_code`.
 
 ## License
 
