@@ -23,11 +23,11 @@ import (
 
 var (
 	pdfKeyRe = map[string]*regexp.Regexp{
-		"title":         regexp.MustCompile(`/Title\s*(?:\(([^)]{1,512})\)|<([0-9a-fA-F]{2,1024})>)`),
-		"author":        regexp.MustCompile(`/Author\s*(?:\(([^)]{1,512})\)|<([0-9a-fA-F]{2,1024})>)`),
-		"creator":       regexp.MustCompile(`/Creator\s*(?:\(([^)]{1,512})\)|<([0-9a-fA-F]{2,1024})>)`),
-		"producer":      regexp.MustCompile(`/Producer\s*(?:\(([^)]{1,512})\)|<([0-9a-fA-F]{2,1024})>)`),
-		"subject":       regexp.MustCompile(`/Subject\s*(?:\(([^)]{1,512})\)|<([0-9a-fA-F]{2,1024})>)`),
+		"title":         regexp.MustCompile(`/Title\s*(?:\(([^)]{1,512})\)|<([0-9a-fA-F]{2,512})>)`),
+		"author":        regexp.MustCompile(`/Author\s*(?:\(([^)]{1,512})\)|<([0-9a-fA-F]{2,512})>)`),
+		"creator":       regexp.MustCompile(`/Creator\s*(?:\(([^)]{1,512})\)|<([0-9a-fA-F]{2,512})>)`),
+		"producer":      regexp.MustCompile(`/Producer\s*(?:\(([^)]{1,512})\)|<([0-9a-fA-F]{2,512})>)`),
+		"subject":       regexp.MustCompile(`/Subject\s*(?:\(([^)]{1,512})\)|<([0-9a-fA-F]{2,512})>)`),
 		"creation_date": regexp.MustCompile(`/CreationDate\s*(?:\(([^)]{1,128})\)|<([0-9a-fA-F]{2,256})>)`),
 		"mod_date":      regexp.MustCompile(`/ModDate\s*(?:\(([^)]{1,128})\)|<([0-9a-fA-F]{2,256})>)`),
 	}
