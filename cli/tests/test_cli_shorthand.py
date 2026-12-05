@@ -23,11 +23,25 @@ class ShorthandTests(unittest.TestCase):
                 ["osint", "meta", tmp.name],
             )
 
+    def test_osint_domain_shorthand(self) -> None:
+        self.assertEqual(
+            normalize_argv(["osint", "tandur.danipinion.my.id", "--out-md", "out.md"]),
+            ["osint", "domain", "tandur.danipinion.my.id", "--out-md", "out.md"],
+        )
+        self.assertEqual(
+            normalize_argv(["osint", "https://example.com/login"]),
+            ["osint", "domain", "https://example.com/login"],
+        )
+
     def test_explicit_subcommands_unchanged(self) -> None:
         self.assertEqual(normalize_argv(["osint", "sites"]), ["osint", "sites"])
         self.assertEqual(
             normalize_argv(["osint", "username", "alice"]),
             ["osint", "username", "alice"],
+        )
+        self.assertEqual(
+            normalize_argv(["osint", "domain", "example.com"]),
+            ["osint", "domain", "example.com"],
         )
         self.assertEqual(
             normalize_argv(["osint", "meta", "missing.jpg"]),

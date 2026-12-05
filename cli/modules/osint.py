@@ -35,6 +35,16 @@ def register_subcommand(subparsers: argparse._SubParsersAction) -> None:
     p_user.add_argument("--out-md", help="Export Markdown + Mermaid report to file")
     p_user.set_defaults(func=_cmd_username)
 
+    # osint domain
+    p_dom = osint_sub.add_parser("domain", help="Passive domain recon (DNS, SPF/DMARC, TLS, HTTP headers, crt.sh, RDAP)")
+    p_dom.add_argument("target", help="Target domain or URL (e.g. example.com or https://example.com)")
+    p_dom.add_argument("--timeout", default="10s", help="Per-check timeout (default: 10s)")
+    p_dom.add_argument("--no-subdomains", action="store_true", help="Skip crt.sh passive subdomain lookup")
+    p_dom.add_argument("--show-all", action="store_true", help="Include not_found and error rows in terminal table")
+    p_dom.add_argument("--out-json", help="Export raw structured JSON report to file")
+    p_dom.add_argument("--out-md", help="Export Markdown + Mermaid report to file")
+    p_dom.set_defaults(func=_cmd_domain)
+
     # osint meta
     p_meta = osint_sub.add_parser("meta", help="Extract EXIF/GPS/PNG/PDF metadata from a file or directory")
     p_meta.add_argument("target", help="File or directory path")
@@ -68,6 +78,23 @@ def _cmd_username(args: argparse.Namespace) -> int:
         return 1
 
     render_osint_terminal(report, show_all=args.show_all)
+    _handle_exports(report, args.out_json, args.out_md)
+    return 0
+
+
+def _cmd_domain(args: argparse.Namespace) -> int:
+    engine_args = ["domain", "--timeout", args.timeout]
+    if args.no_subdomains:
+        engine_args.append("--no-subdomains")
+    engine_args.append(args.target)
+
+    try:
+        report = run_engine_json("osint-scout", engine_args)
+    except EngineError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+    render_osint_terminal(report, show_all=True if not args.show_all else True)
     _handle_exports(report, args.out_json, args.out_md)
     return 0
 

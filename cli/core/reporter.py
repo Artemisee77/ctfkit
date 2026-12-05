@@ -252,26 +252,44 @@ def export_markdown(report: dict[str, Any], out_path: str | Path) -> Path:
     return path
 
 
-def _summarize_metadata(meta: dict[str, Any], max_len: int = 90) -> str:
+def _format_meta_val(v: Any) -> str:
+    if isinstance(v, list):
+        items = [str(x) for x in v[:5]]
+        suffix = f" (+{len(v) - 5} more)" if len(v) > 5 else ""
+        return ", ".join(items) + suffix
+    return str(v)
+
+
+def _summarize_metadata(meta: dict[str, Any], max_len: int = 110) -> str:
     priority = [
+        # Domain recon fields
+        "ips", "spf", "dmarc", "security_score", "server", "powered_by",
+        "missing_headers", "issuer", "not_after", "days_remaining",
+        "subdomains_count", "subdomains", "registrar", "created_at", "expires_at",
+        "robots_txt", "disallow_paths", "security_txt", "security_contact",
+        # Username & file metadata fields
         "display_name", "bio", "website", "location",
         "camera_make", "camera_model", "gps_coords",
         "author", "artist", "creator", "software",
         "jpeg_comment", "png_comment", "png_author",
     ]
+    skip = {
+        "avatar", "md5", "sha256", "size_bytes", "mime_type", "format",
+        "present_headers", "security_issues", "san", "txt_count", "final_url",
+    }
     parts: list[str] = []
     seen: set[str] = set()
 
     for k in priority:
-        if k in meta and meta[k] not in (None, ""):
-            parts.append(f"{k}={meta[k]}")
+        if k in meta and meta[k] not in (None, "", []):
+            parts.append(f"{k}={_format_meta_val(meta[k])}")
             seen.add(k)
 
     for k, v in meta.items():
-        if k in seen or k in ("avatar", "md5", "sha256", "size_bytes", "mime_type", "format"):
+        if k in seen or k in skip:
             continue
-        if v not in (None, ""):
-            parts.append(f"{k}={v}")
+        if v not in (None, "", []):
+            parts.append(f"{k}={_format_meta_val(v)}")
 
     text = "; ".join(parts)
     if len(text) > max_len:
