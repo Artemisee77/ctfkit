@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
 from cli.core.reporter import (
     export_json,
@@ -75,7 +76,7 @@ def _cmd_meta(args: argparse.Namespace) -> int:
     engine_args = ["meta"]
     if args.recursive:
         engine_args.append("--recursive")
-    engine_args.append(args.target)
+    engine_args.append(str(Path(args.target).expanduser().resolve()))
 
     try:
         report = run_engine_json("osint-scout", engine_args)

@@ -25,32 +25,32 @@ ctfkit/
 
 ## Quick Start
 
-### 1. Build Engine & Run Tests
+### 1. Build & Install Short Commands (`osint`, `ctfkit`)
 
 ```bash
-make build
+make install
 make test
 ```
 
-### 2. OSINT Usage (`osint-scout`)
+`make install` compiles `bin/osint-scout` and installs `ctfkit` and `osint` wrappers to `~/.local/bin` so you can run them from any directory.
+
+### 2. OSINT Usage (`osint`)
 
 List configured public platforms:
 ```bash
-python3 -m cli.main osint sites
+osint sites
 ```
 
-Check public username footprint with Auto-Pivot & export JSON + Markdown/Mermaid report:
+Check public username footprint (shorthand — no need to type `username`):
 ```bash
-python3 -m cli.main osint username <handle> \
-  --category all \
-  --workers 8 \
-  --out-json report.json \
-  --out-md report.md
+osint Artemisee77
+osint Artemisee77 --category developer --out-json output/report.json --out-md output/report.md
 ```
 
-Extract forensic/OSINT metadata (JPEG EXIF + GPS, PNG `tEXt`/`zTXt`/`iTXt`, PDF Info/XMP):
+Extract forensic/OSINT metadata (automatically detects local files/folders, or use `osint meta`):
 ```bash
-python3 -m cli.main osint meta ./challenge_dir --recursive --out-md meta_report.md
+osint ./photo.jpg
+osint ./challenge_dir --recursive --out-md output/meta_report.md
 ```
 
 ## OSINT Scope & Ethical Boundaries
