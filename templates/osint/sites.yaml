@@ -1,0 +1,266 @@
+# ctfkit — osint-scout Site Definitions
+# Public, passive-only platform checks (Tier 1 Public API & Tier 2 Public Profile/OG-Meta).
+# Tier 3 login-walled platforms are listed under `manual_pivot_sites` for analyst convenience.
+
+sites:
+  # --- Tier 1: Developer & Tech (Public JSON APIs) ---
+  - name: github
+    category: developer
+    url: "https://github.com/{username}"
+    probe_url: "https://api.github.com/users/{username}"
+    method: json_api
+    exists_status: 200
+    not_found_status: 404
+    extract:
+      display_name: "name"
+      bio: "bio"
+      website: "blog"
+      location: "location"
+      company: "company"
+      twitter: "twitter_username"
+      avatar: "avatar_url"
+      created_at: "created_at"
+
+  - name: gitlab
+    category: developer
+    url: "https://gitlab.com/{username}"
+    probe_url: "https://gitlab.com/api/v4/users?username={username}"
+    method: json_api
+    exists_status: 200
+    not_found_status: 404
+    json_array_first: true
+    extract:
+      display_name: "name"
+      avatar: "avatar_url"
+      state: "state"
+
+  - name: hackernews
+    category: forum
+    url: "https://news.ycombinator.com/user?id={username}"
+    probe_url: "https://hacker-news.firebaseio.com/v0/user/{username}.json"
+    method: json_api
+    exists_status: 200
+    not_found_status: 404
+    extract:
+      bio: "about"
+      karma: "karma"
+
+  - name: devto
+    category: developer
+    url: "https://dev.to/{username}"
+    probe_url: "https://dev.to/api/users/by_username?url={username}"
+    method: json_api
+    exists_status: 200
+    not_found_status: 404
+    extract:
+      display_name: "name"
+      bio: "summary"
+      website: "website_url"
+      location: "location"
+      github: "github_username"
+      twitter: "twitter_username"
+      avatar: "profile_image"
+      created_at: "joined_at"
+
+  - name: reddit
+    category: forum
+    url: "https://www.reddit.com/user/{username}"
+    probe_url: "https://www.reddit.com/user/{username}/about.json"
+    method: json_api
+    exists_status: 200
+    not_found_status: 404
+    extract:
+      display_name: "data.subreddit.title"
+      bio: "data.subreddit.public_description"
+      avatar: "data.icon_img"
+
+  - name: keybase
+    category: developer
+    url: "https://keybase.io/{username}"
+    probe_url: "https://keybase.io/_/api/1.0/user/lookup.json?usernames={username}"
+    method: json_api
+    exists_status: 200
+    not_found_status: 404
+    not_found_strings:
+      - '"them":[null]'
+      - '"them": [null]'
+    extract:
+      display_name: "them.0.profile.full_name"
+      bio: "them.0.profile.bio"
+      location: "them.0.profile.location"
+
+  - name: chesscom
+    category: gaming
+    url: "https://www.chess.com/member/{username}"
+    probe_url: "https://api.chess.com/pub/player/{username}"
+    method: json_api
+    exists_status: 200
+    not_found_status: 404
+    extract:
+      display_name: "name"
+      location: "location"
+      avatar: "avatar"
+
+  - name: lichess
+    category: gaming
+    url: "https://lichess.org/@/{username}"
+    probe_url: "https://lichess.org/api/user/{username}"
+    method: json_api
+    exists_status: 200
+    not_found_status: 404
+    extract:
+      display_name: "username"
+      bio: "profile.bio"
+      location: "profile.location"
+
+  - name: mastodon_social
+    category: social
+    url: "https://mastodon.social/@{username}"
+    probe_url: "https://mastodon.social/api/v1/accounts/lookup?acct={username}"
+    method: json_api
+    exists_status: 200
+    not_found_status: 404
+    extract:
+      display_name: "display_name"
+      bio: "note"
+      avatar: "avatar"
+      created_at: "created_at"
+
+  - name: pypi
+    category: package
+    url: "https://pypi.org/user/{username}/"
+    method: og_meta
+    exists_status: 200
+    not_found_status: 404
+    not_found_strings:
+      - "Page Not Found"
+
+  - name: npm
+    category: package
+    url: "https://www.npmjs.com/~{username}"
+    method: og_meta
+    exists_status: 200
+    not_found_status: 404
+    not_found_strings:
+      - "Cannot find user"
+
+  - name: dockerhub
+    category: package
+    url: "https://hub.docker.com/u/{username}"
+    probe_url: "https://hub.docker.com/v2/users/{username}/"
+    method: json_api
+    exists_status: 200
+    not_found_status: 404
+    extract:
+      display_name: "full_name"
+      location: "location"
+      company: "company"
+      website: "profile_url"
+      created_at: "date_joined"
+
+  # --- Tier 2: Public Profiles & OpenGraph Metadata ---
+  - name: telegram
+    category: social
+    url: "https://t.me/{username}"
+    method: og_meta
+    exists_status: 200
+    not_found_status: 404
+    not_found_strings:
+      - "If you have <strong>Telegram</strong>, you can contact <a"
+      - 'content="Telegram: Contact @'
+
+  - name: youtube
+    category: media
+    url: "https://www.youtube.com/@{username}"
+    method: og_meta
+    exists_status: 200
+    not_found_status: 404
+    not_found_strings:
+      - "This page isn't available"
+
+  - name: linktree
+    category: social
+    url: "https://linktr.ee/{username}"
+    method: og_meta
+    exists_status: 200
+    not_found_status: 404
+    not_found_strings:
+      - "The page you’re looking for doesn’t exist"
+      - "The page you're looking for doesn't exist"
+
+  - name: medium
+    category: social
+    url: "https://medium.com/@{username}"
+    method: og_meta
+    exists_status: 200
+    not_found_status: 404
+    not_found_strings:
+      - "Out of nothing, something."
+      - "404"
+
+  - name: twitch
+    category: media
+    url: "https://www.twitch.tv/{username}"
+    method: og_meta
+    exists_status: 200
+    not_found_status: 404
+    not_found_strings:
+      - "Sorry. Unless you’ve got a time machine"
+
+  - name: steam
+    category: gaming
+    url: "https://steamcommunity.com/id/{username}"
+    method: og_meta
+    exists_status: 200
+    not_found_status: 404
+    not_found_strings:
+      - "The specified profile could not be found."
+
+  - name: gravatar
+    category: social
+    url: "https://en.gravatar.com/{username}.json"
+    method: json_api
+    exists_status: 200
+    not_found_status: 404
+    extract:
+      display_name: "entry.0.displayName"
+      bio: "entry.0.aboutMe"
+      location: "entry.0.currentLocation"
+
+  - name: soundcloud
+    category: media
+    url: "https://soundcloud.com/{username}"
+    method: og_meta
+    exists_status: 200
+    not_found_status: 404
+    not_found_strings:
+      - "We can’t find that user."
+      - "We can't find that user."
+
+  - name: pastebin
+    category: developer
+    url: "https://pastebin.com/u/{username}"
+    method: body_contains
+    exists_status: 200
+    not_found_status: 404
+    not_found_strings:
+      - "Not Found (#404)"
+
+# --- Tier 3: Login-Walled / Anti-Bot Platforms (Manual Pivot Only) ---
+# These are NOT probed automatically to respect login walls and avoid false positives.
+manual_pivot_sites:
+  - name: instagram
+    category: social
+    url: "https://www.instagram.com/{username}/"
+  - name: x_twitter
+    category: social
+    url: "https://x.com/{username}"
+  - name: linkedin
+    category: social
+    url: "https://www.linkedin.com/in/{username}/"
+  - name: tiktok
+    category: social
+    url: "https://www.tiktok.com/@{username}"
+  - name: facebook
+    category: social
+    url: "https://www.facebook.com/{username}"
