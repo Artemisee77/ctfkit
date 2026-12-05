@@ -84,6 +84,10 @@ sites:
     not_found_strings:
       - '"them":[null]'
       - '"them": [null]'
+      - '"them":[]'
+      - '"them": []'
+      - '"name":"INPUT_ERROR"'
+      - '"code":205'
     extract:
       display_name: "them.0.profile.full_name"
       bio: "them.0.profile.bio"
@@ -134,6 +138,8 @@ sites:
     not_found_status: 404
     not_found_strings:
       - "Page Not Found"
+      - "We looked everywhere but couldn"
+      - "doesn't exist"
 
   - name: npm
     category: package
@@ -168,6 +174,8 @@ sites:
     not_found_strings:
       - "If you have <strong>Telegram</strong>, you can contact <a"
       - 'content="Telegram: Contact @'
+      - "Telegram – a new era of messaging"
+      - "Fast. Secure. Powerful."
 
   - name: youtube
     category: media
@@ -206,6 +214,8 @@ sites:
     not_found_status: 404
     not_found_strings:
       - "Sorry. Unless you’ve got a time machine"
+      - "Twitch is the world's leading video platform"
+      - 'content="Twitch"'
 
   - name: steam
     category: gaming
