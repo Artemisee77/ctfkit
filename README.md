@@ -41,6 +41,12 @@ List configured public platforms:
 osint sites
 ```
 
+Passive domain & web security recon (automatically detects domains and `http(s)://` URLs):
+```bash
+osint example.com
+osint https://example.com --out-json output/example.json --out-md output/example.md
+```
+
 Check public username footprint (shorthand — no need to type `username`):
 ```bash
 osint Artemisee77
