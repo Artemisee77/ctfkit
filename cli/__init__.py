@@ -1,0 +1,1 @@
+"""ctfkit CLI package."""
