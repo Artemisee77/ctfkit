@@ -119,6 +119,30 @@ func Extract(seed string, findings []model.Finding) ([]model.Pivot, []model.Edge
 			}
 		}
 
+		// Domain-specific structured pivots (IPs, subdomains, MX servers, security issues)
+		for _, ip := range stringSlice(f.Metadata["ips"]) {
+			addPivot(model.Pivot{Type: "ip", Value: ip, FromSource: f.Source})
+			addEdge(srcNode, "ip:"+ip, "resolves_to")
+		}
+		for _, mx := range stringSlice(f.Metadata["mx_records"]) {
+			addPivot(model.Pivot{Type: "mail_server", Value: mx, FromSource: f.Source})
+			addEdge(srcNode, "mx:"+mx, "mail_via")
+		}
+		subCount := 0
+		for _, sub := range append(stringSlice(f.Metadata["subdomains"]), stringSlice(f.Metadata["san"])...) {
+			if strings.EqualFold(sub, seed) {
+				continue
+			}
+			addPivot(model.Pivot{Type: "subdomain", Value: sub, FromSource: f.Source})
+			if subCount < 15 {
+				addEdge(srcNode, "subdomain:"+sub, "has_subdomain")
+				subCount++
+			}
+		}
+		for _, issue := range stringSlice(f.Metadata["security_issues"]) {
+			addPivot(model.Pivot{Type: "security_issue", Value: issue, FromSource: f.Source})
+		}
+
 		// Scan string metadata values for public emails, URLs/domains, and @handles
 		for _, k := range keys {
 			if k == "avatar" || k == "gps_map_url" || k == "md5" || k == "sha256" || k == "mime_type" {
@@ -198,5 +222,25 @@ func stringVal(v any) (string, bool) {
 		return strings.TrimSpace(t.String()), true
 	default:
 		return "", false
+	}
+}
+
+func stringSlice(v any) []string {
+	if v == nil {
+		return nil
+	}
+	switch s := v.(type) {
+	case []string:
+		return s
+	case []any:
+		out := make([]string, 0, len(s))
+		for _, item := range s {
+			if str, ok := stringVal(item); ok && str != "" {
+				out = append(out, str)
+			}
+		}
+		return out
+	default:
+		return nil
 	}
 }

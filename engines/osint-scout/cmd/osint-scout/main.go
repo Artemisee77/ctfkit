@@ -32,6 +32,8 @@ func main() {
 	switch subcmd {
 	case "username":
 		err = runUsername(args)
+	case "domain":
+		err = runDomain(args)
 	case "meta":
 		err = runMetadata(args)
 	case "sites":
@@ -56,6 +58,7 @@ func printUsage() {
 
 Usage:
   osint-scout username [--sites path] [--workers 8] [--timeout 8s] [--category all] <handle>
+  osint-scout domain [--timeout 10s] [--no-subdomains] <domain>
   osint-scout meta [--recursive] <file-or-dir>
   osint-scout sites [--sites path] [--category all]
 `, version)
@@ -130,6 +133,41 @@ func runUsername(args []string) error {
 		Pivots:      pivots,
 		Edges:       edges,
 		ManualLinks: manualLinks,
+	}
+
+	return writeJSON(report)
+}
+
+func runDomain(args []string) error {
+	fs := flag.NewFlagSet("domain", flag.ContinueOnError)
+	timeout := fs.Duration("timeout", 10*time.Second, "per-check timeout")
+	noSubdomains := fs.Bool("no-subdomains", false, "skip crt.sh passive subdomain lookup")
+
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() < 1 {
+		return fmt.Errorf("domain argument is required")
+	}
+
+	start := time.Now().UTC()
+	col := collector.NewDomainCollector(*timeout, !*noSubdomains)
+	domain, findings, err := col.Scan(context.Background(), fs.Arg(0))
+	if err != nil {
+		return err
+	}
+	pivots, edges := pivot.Extract(domain, findings)
+
+	report := model.ScanReport{
+		Tool:       "osint-scout",
+		Version:    version,
+		Mode:       "domain",
+		Seed:       domain,
+		StartedAt:  start,
+		DurationMs: time.Since(start).Milliseconds(),
+		Findings:   findings,
+		Pivots:     pivots,
+		Edges:      edges,
 	}
 
 	return writeJSON(report)
