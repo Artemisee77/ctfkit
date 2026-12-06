@@ -8,7 +8,7 @@ import re
 import sys
 from pathlib import Path
 
-from cli.modules import osint
+from cli.modules import hash_audit, osint
 
 _OSINT_SUBCOMMANDS = {"username", "domain", "meta", "sites", "-h", "--help"}
 _DOMAIN_RE = re.compile(
@@ -25,6 +25,7 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="module", required=True)
 
     osint.register_subcommand(subparsers)
+    hash_audit.register_subcommand(subparsers)
     return parser
 
 
@@ -66,10 +67,26 @@ def _print_osint_quick_help() -> None:
     )
 
 
+def _print_hash_quick_help() -> None:
+    print(
+        "ctfkit hash-audit — Quick Usage:\n"
+        "  hashaudit '<hash_string>' [options]   Identify & audit a single hash string\n"
+        "  hashaudit <hashes_file> [options]     Batch-audit hashes from a text file\n\n"
+        "Examples:\n"
+        "  hashaudit 5d41402abc4b2a76b9719d911017c592\n"
+        "  hashaudit '$2b$12$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy'\n"
+        "  hashaudit ./hashes.txt --out-md output/hash_audit.md\n\n"
+        "Tip: Wrap hashes containing '$' in single quotes ('...') so bash does not expand variables."
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     raw_argv = list(sys.argv[1:] if argv is None else argv)
     if raw_argv == ["osint"]:
         _print_osint_quick_help()
+        return 0
+    if raw_argv == ["hash"]:
+        _print_hash_quick_help()
         return 0
 
     normalized = normalize_argv(raw_argv)

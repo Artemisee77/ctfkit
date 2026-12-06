@@ -252,6 +252,126 @@ def export_markdown(report: dict[str, Any], out_path: str | Path) -> Path:
     return path
 
 
+def render_hash_audit_terminal(report: dict[str, Any]) -> None:
+    """Render a hash-audit AuditReport to the terminal."""
+    items = report.get("items") or []
+    summary = report.get("summary") or {}
+
+    if not HAS_RICH:
+        print(f"[hash-audit] total={report.get('total', 0)} summary={summary}")
+        for it in items:
+            print(
+                f"  - {it.get('input_preview')} -> {it.get('primary_algorithm')} "
+                f"[{it.get('rating')}] salted={it.get('salted')}"
+            )
+        return
+
+    console = Console()
+    header = (
+        f"[bold cyan]Total:[/bold cyan] {report.get('total', 0)}   "
+        f"[bold green]Strong:[/bold green] {summary.get('STRONG', 0)}   "
+        f"[bold blue]Acceptable:[/bold blue] {summary.get('ACCEPTABLE', 0)}   "
+        f"[bold yellow]Weak:[/bold yellow] {summary.get('WEAK', 0)}   "
+        f"[bold red]Critical:[/bold red] {summary.get('CRITICAL', 0)}   "
+        f"[dim]Unknown:[/dim] {summary.get('UNKNOWN', 0)}"
+    )
+    console.print(Panel(header, title="[bold]ctfkit :: hash-audit (OWASP Policy)[/bold]", expand=False))
+
+    table = Table(title="Hash Identification & Storage Audit", show_lines=True)
+    table.add_column("Sample", style="cyan", no_wrap=True)
+    table.add_column("Algorithm / Candidates", style="magenta")
+    table.add_column("Salted", justify="center")
+    table.add_column("Rating", justify="center")
+    table.add_column("Audit Notes & OWASP Recommendation")
+
+    rating_styles = {
+        "STRONG": "[bold green]STRONG[/bold green]",
+        "ACCEPTABLE": "[bold cyan]ACCEPTABLE[/bold cyan]",
+        "WEAK": "[bold yellow]WEAK[/bold yellow]",
+        "CRITICAL": "[bold red]CRITICAL[/bold red]",
+        "UNKNOWN": "[dim]UNKNOWN[/dim]",
+    }
+
+    for it in items:
+        primary = str(it.get("primary_algorithm", ""))
+        cands = [c for c in (it.get("candidates") or []) if c != primary]
+        algo_col = primary if not cands else f"{primary}\n[dim]alt: {', '.join(cands)}[/dim]"
+
+        salted_col = "[green]yes[/green]" if it.get("salted") else "[red]no[/red]"
+        raw_rating = str(it.get("rating", "UNKNOWN"))
+        rating_col = rating_styles.get(raw_rating, raw_rating)
+
+        findings = "; ".join(it.get("findings") or [])
+        rec = str(it.get("recommendation", ""))
+        notes = f"{findings}\n[dim]-> {rec}[/dim]" if rec else findings
+
+        table.add_row(
+            str(it.get("input_preview", "")),
+            algo_col,
+            salted_col,
+            rating_col,
+            notes,
+        )
+
+    console.print(table)
+
+
+def render_hash_audit_markdown(report: dict[str, Any]) -> str:
+    """Build a Markdown report for hash-audit results."""
+    summary = report.get("summary") or {}
+    items = report.get("items") or []
+
+    lines = [
+        "# Hash Identification & OWASP Storage Audit Report",
+        "",
+        f"- **Tool:** `{report.get('tool', 'hash-audit')}` v{report.get('version', '0.1.0')}",
+        f"- **Generated At:** `{report.get('started_at', '')}`",
+        f"- **Total Samples:** {report.get('total', 0)}",
+        (
+            f"- **Posture Breakdown:** "
+            f"STRONG: `{summary.get('STRONG', 0)}` | "
+            f"ACCEPTABLE: `{summary.get('ACCEPTABLE', 0)}` | "
+            f"WEAK: `{summary.get('WEAK', 0)}` | "
+            f"CRITICAL: `{summary.get('CRITICAL', 0)}` | "
+            f"UNKNOWN: `{summary.get('UNKNOWN', 0)}`"
+        ),
+        "",
+        "## Findings",
+        "",
+    ]
+
+    if not items:
+        lines.append("_No hash samples analyzed._")
+    else:
+        lines.extend([
+            "| Sample | Algorithm | Candidates | Salted | Rating | Findings | Recommendation |",
+            "| :--- | :--- | :--- | :--- | :--- | :--- | :--- |",
+        ])
+        for it in items:
+            cands = ", ".join(it.get("candidates") or []) or "-"
+            findings = "; ".join(it.get("findings") or [])
+            lines.append(
+                f"| `{_escape_md_cell(str(it.get('input_preview', '')))}` | "
+                f"**{_escape_md_cell(str(it.get('primary_algorithm', '')))}** | "
+                f"{_escape_md_cell(cands)} | "
+                f"{'yes' if it.get('salted') else 'no'} | "
+                f"**{it.get('rating', 'UNKNOWN')}** | "
+                f"{_escape_md_cell(findings)} | "
+                f"{_escape_md_cell(str(it.get('recommendation', '')))} |"
+            )
+
+    lines.append("")
+    return "\n".join(lines)
+
+
+def export_hash_audit_markdown(report: dict[str, Any], out_path: str | Path) -> Path:
+    """Write Markdown hash audit report to disk."""
+    path = Path(out_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(render_hash_audit_markdown(report), encoding="utf-8")
+    return path
+
+
 def _format_meta_val(v: Any) -> str:
     if isinstance(v, list):
         items = [str(x) for x in v[:5]]
