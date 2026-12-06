@@ -294,7 +294,7 @@ def render_hash_audit_terminal(report: dict[str, Any]) -> None:
 
     for it in items:
         primary = str(it.get("primary_algorithm", ""))
-        cands = [c for c in (it.get("candidates") or []) if c != primary]
+        cands = [c for c in (it.get("candidates") or []) if c.lower() not in primary.lower()]
         algo_col = primary if not cands else f"{primary}\n[dim]alt: {', '.join(cands)}[/dim]"
 
         salted_col = "[green]yes[/green]" if it.get("salted") else "[red]no[/red]"

@@ -12,11 +12,13 @@ ctfkit/
 │   │   ├── runner.py            # Safe subprocess runner for compiled engines
 │   │   └── reporter.py          # Rich terminal tables, JSON, Markdown + Mermaid reports
 │   ├── modules/
-│   │   └── osint.py             # `osint` command group
+│   │   ├── osint.py             # `osint` command group
+│   │   └── hash_audit.py        # `hash` / `hashaudit` command
 │   └── tests/                   # Python unit tests
 ├── engines/
-│   ├── osint-scout/             # Go OSINT engine (username footprint + file metadata + auto-pivot)
-│   ├── fastbrute/               # (planned) High-speed brute-force / fuzzing engine
+│   ├── osint-scout/             # Go OSINT engine (domain + username + metadata + auto-pivot)
+│   ├── hash-audit/              # Go Hash Identifier & OWASP Storage Policy Auditor
+│   ├── fastbrute/               # (planned)
 │   └── flaghunt/                # (planned) Automated flag discovery & extraction engine
 ├── templates/
 │   └── osint/sites.yaml         # Extensible YAML platform definitions
@@ -32,7 +34,7 @@ make install
 make test
 ```
 
-`make install` compiles `bin/osint-scout` and installs `ctfkit` and `osint` wrappers to `~/.local/bin` so you can run them from any directory.
+`make install` compiles Go binaries (`bin/osint-scout`, `bin/hash-audit`) and installs `ctfkit`, `osint`, and `hashaudit` wrappers to `~/.local/bin` so you can run them from any directory.
 
 ### 2. OSINT Usage (`osint`)
 
@@ -57,6 +59,19 @@ Extract forensic/OSINT metadata (automatically detects local files/folders, or u
 ```bash
 osint ./photo.jpg
 osint ./challenge_dir --recursive --out-md output/meta_report.md
+```
+
+### 3. Hash Identifier & OWASP Storage Audit (`hashaudit`)
+
+Identify hash algorithms, inspect embedded parameters (`cost`, `m/t/p`, `iterations`, `salt`), and evaluate against OWASP Password Storage guidelines:
+```bash
+# Single hash string (quote '...' if it contains '$')
+hashaudit '$argon2id$v=19$m=65536,t=3,p=4$c29tZXNhbHQ$RdescudvJCsgt3ub+b+dWRWJTmaaJObG'
+hashaudit '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy'
+hashaudit 5d41402abc4b2a76b9719d911017c592
+
+# Batch-audit hashes from a file + export Markdown report
+hashaudit ./sample_hashes.txt --out-md output/hash_audit.md
 ```
 
 ## OSINT Scope & Ethical Boundaries
