@@ -8,7 +8,7 @@ import re
 import sys
 from pathlib import Path
 
-from cli.modules import hash_audit, osint
+from cli.modules import file_fix, hash_audit, osint
 
 _OSINT_SUBCOMMANDS = {"username", "domain", "meta", "sites", "-h", "--help"}
 _DOMAIN_RE = re.compile(
@@ -26,6 +26,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     osint.register_subcommand(subparsers)
     hash_audit.register_subcommand(subparsers)
+    file_fix.register_subcommand(subparsers)
     return parser
 
 
@@ -80,6 +81,21 @@ def _print_hash_quick_help() -> None:
     )
 
 
+def _print_fix_quick_help() -> None:
+    print(
+        "ctfkit file-fix — Quick Usage:\n"
+        "  filefix <corrupted_file> [options]       Diagnose & repair into <name>_fixed.<ext>\n"
+        "  filefix <corrupted_file> --inspect       Check header/CRC corruption without writing\n\n"
+        "Supported Formats:\n"
+        "  PNG (8-byte magic, IHDR width/height CRC32 recovery, chunk CRCs, missing IEND)\n"
+        "  JPEG (SOI/APP0/APP1 header, missing EOI), ZIP, PDF, GIF, ELF\n\n"
+        "Examples:\n"
+        "  filefix ./broken_chall.png\n"
+        "  filefix ./broken.jpg -o ./restored.jpg --out-md output/fix_report.md\n"
+        "  filefix ./mystery.bin --inspect"
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     raw_argv = list(sys.argv[1:] if argv is None else argv)
     if raw_argv == ["osint"]:
@@ -87,6 +103,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if raw_argv == ["hash"]:
         _print_hash_quick_help()
+        return 0
+    if raw_argv == ["fix"]:
+        _print_fix_quick_help()
         return 0
 
     normalized = normalize_argv(raw_argv)

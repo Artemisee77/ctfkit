@@ -372,6 +372,124 @@ def export_hash_audit_markdown(report: dict[str, Any], out_path: str | Path) -> 
     return path
 
 
+def render_file_fix_terminal(report: dict[str, Any]) -> None:
+    """Render a file-fix FixReport to the terminal."""
+    status = str(report.get("status", ""))
+    fmt = str(report.get("detected_format", "unknown")).upper()
+    issues = report.get("issues") or []
+    actions = report.get("actions") or []
+    notes = report.get("notes") or []
+
+    if not HAS_RICH:
+        print(f"[file-fix] status={status} format={fmt} input={report.get('input_path')}")
+        for iss in issues:
+            print(f"  ! issue: {iss}")
+        for act in actions:
+            print(f"  + action: {act}")
+        if report.get("output_path"):
+            print(f"  => saved: {report.get('output_path')}")
+        return
+
+    status_fmt = {
+        "repaired": "[bold green]REPAIRED[/bold green]",
+        "healthy": "[bold green]HEALTHY[/bold green]",
+        "corrupted": "[bold yellow]CORRUPTED[/bold yellow]",
+        "unrecoverable": "[bold red]UNRECOVERABLE[/bold red]",
+    }.get(status, status)
+
+    console = Console()
+    header = (
+        f"[bold cyan]Format:[/bold cyan] {fmt}   "
+        f"[bold cyan]Status:[/bold cyan] {status_fmt}   "
+        f"[bold cyan]Issues:[/bold cyan] {len(issues)}   "
+        f"[bold cyan]Time:[/bold cyan] {report.get('duration_ms', 0)} ms"
+    )
+    console.print(Panel(header, title="[bold]ctfkit :: file-fix (Binary & Media Repair)[/bold]", expand=False))
+
+    meta_table = Table(show_header=False, box=None, padding=(0, 2))
+    meta_table.add_column("Key", style="bold cyan")
+    meta_table.add_column("Value")
+    meta_table.add_row("Input File", str(report.get("input_path", "")))
+    meta_table.add_row("Original Size", f"{report.get('original_size', 0)} bytes")
+    meta_table.add_row("Original SHA256", str(report.get("original_sha256", "")))
+    if report.get("output_path"):
+        meta_table.add_row("Repaired File", f"[bold green]{report.get('output_path')}[/bold green]")
+        meta_table.add_row("Repaired Size", f"{report.get('repaired_size', 0)} bytes")
+        meta_table.add_row("Repaired SHA256", str(report.get("repaired_sha256", "")))
+    console.print(meta_table)
+
+    if issues or actions:
+        table = Table(title="Diagnosis & Repair Actions", show_lines=True)
+        table.add_column("Type", no_wrap=True)
+        table.add_column("Description")
+        for iss in issues:
+            table.add_row("[yellow]Issue[/yellow]", iss)
+        for act in actions:
+            table.add_row("[green]Fixed[/green]", act)
+        console.print(table)
+
+    if notes:
+        console.print(
+            Panel(
+                "\n".join(f"- {n}" for n in notes),
+                title="[bold yellow]Forensic Notes[/bold yellow]",
+                expand=False,
+            )
+        )
+
+
+def render_file_fix_markdown(report: dict[str, Any]) -> str:
+    """Build a Markdown forensics report for file-fix."""
+    issues = report.get("issues") or []
+    actions = report.get("actions") or []
+    notes = report.get("notes") or []
+
+    lines = [
+        f"# File Forensics & Repair Report — `{Path(str(report.get('input_path', 'file'))).name}`",
+        "",
+        f"- **Tool:** `{report.get('tool', 'file-fix')}` v{report.get('version', '0.1.0')}",
+        f"- **Detected Format:** `{str(report.get('detected_format', 'unknown')).upper()}`",
+        f"- **Status:** **{str(report.get('status', '')).upper()}**",
+        f"- **Input Path:** `{report.get('input_path', '')}` ({report.get('original_size', 0)} bytes)",
+        f"- **Original SHA-256:** `{report.get('original_sha256', '')}`",
+    ]
+    if report.get("output_path"):
+        lines.extend([
+            f"- **Repaired Output:** `{report.get('output_path')}` ({report.get('repaired_size', 0)} bytes)",
+            f"- **Repaired SHA-256:** `{report.get('repaired_sha256', '')}`",
+        ])
+
+    lines.extend(["", "## Detected Issues", ""])
+    if not issues:
+        lines.append("_No structural corruption detected._")
+    else:
+        for iss in issues:
+            lines.append(f"- {iss}")
+
+    lines.extend(["", "## Repair Actions Applied", ""])
+    if not actions:
+        lines.append("_No modifications written._")
+    else:
+        for act in actions:
+            lines.append(f"- {act}")
+
+    if notes:
+        lines.extend(["", "## Forensic Notes", ""])
+        for n in notes:
+            lines.append(f"- {n}")
+
+    lines.append("")
+    return "\n".join(lines)
+
+
+def export_file_fix_markdown(report: dict[str, Any], out_path: str | Path) -> Path:
+    """Write Markdown file-fix report to disk."""
+    path = Path(out_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(render_file_fix_markdown(report), encoding="utf-8")
+    return path
+
+
 def _format_meta_val(v: Any) -> str:
     if isinstance(v, list):
         items = [str(x) for x in v[:5]]
