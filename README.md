@@ -13,11 +13,13 @@ ctfkit/
 │   │   └── reporter.py          # Rich terminal tables, JSON, Markdown + Mermaid reports
 │   ├── modules/
 │   │   ├── osint.py             # `osint` command group
-│   │   └── hash_audit.py        # `hash` / `hashaudit` command
+│   │   ├── hash_audit.py        # `hash` / `hashaudit` command
+│   │   └── file_fix.py          # `fix` / `filefix` command
 │   └── tests/                   # Python unit tests
 ├── engines/
 │   ├── osint-scout/             # Go OSINT engine (domain + username + metadata + auto-pivot)
 │   ├── hash-audit/              # Go Hash Identifier & OWASP Storage Policy Auditor
+│   ├── file-fix/                # Go Corrupted Binary & Media Header Repair Engine
 │   ├── fastbrute/               # (planned)
 │   └── flaghunt/                # (planned) Automated flag discovery & extraction engine
 ├── templates/
@@ -34,7 +36,7 @@ make install
 make test
 ```
 
-`make install` compiles Go binaries (`bin/osint-scout`, `bin/hash-audit`) and installs `ctfkit`, `osint`, and `hashaudit` wrappers to `~/.local/bin` so you can run them from any directory.
+`make install` compiles Go binaries (`bin/osint-scout`, `bin/hash-audit`, `bin/file-fix`) and installs `ctfkit`, `osint`, `hashaudit`, and `filefix` wrappers to `~/.local/bin` so you can run them from any directory.
 
 ### 2. OSINT Usage (`osint`)
 
@@ -72,6 +74,20 @@ hashaudit 5d41402abc4b2a76b9719d911017c592
 
 # Batch-audit hashes from a file + export Markdown report
 hashaudit ./sample_hashes.txt --out-md output/hash_audit.md
+```
+
+### 4. Binary & Image Header Repair (`filefix`)
+
+Inspect and repair corrupted file headers/magic bytes, PNG `IHDR` dimensions (via CRC32 recovery), chunk CRCs, missing EOF trailers, and detect hidden trailing bytes across **PNG, JPEG, ZIP, PDF, GIF, and ELF**:
+```bash
+# Diagnose & repair into <name>_fixed.<ext> (never overwrites original)
+filefix ./broken_chall.png
+
+# Read-only forensic check without writing a repaired file
+filefix ./mystery.bin --inspect
+
+# Custom output path + Markdown forensics report
+filefix ./broken.jpg -o ./restored.jpg --out-md output/fix_report.md
 ```
 
 ## OSINT Scope & Ethical Boundaries
