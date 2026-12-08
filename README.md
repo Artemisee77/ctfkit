@@ -144,6 +144,9 @@ osint https://example.com --out-json output/example.json --out-md output/example
 
 # Lewati pencarian subdomain crt.sh jika ingin hasil lebih cepat
 osint domain example.com --no-subdomains --timeout 8s
+
+# Batch audit banyak domain sekaligus dari file (1 domain per baris) -> Security Scorecard
+osint domain --file targets.txt --out-md output/batch_scorecard.md --out-json output/batch.json
 ```
 
 **Output yang dihasilkan:**
@@ -356,6 +359,8 @@ ctfkit/
 
 ---
 
-## Lisensi
+## Keamanan, Kontribusi, & Lisensi
 
-MIT — lihat [LICENSE](LICENSE).
+- **Kebijakan Keamanan & Etika:** lihat [SECURITY.md](SECURITY.md)
+- **Panduan Kontribusi:** lihat [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Lisensi:** MIT — lihat [LICENSE](LICENSE)
