@@ -14,12 +14,14 @@ ctfkit/
 │   ├── modules/
 │   │   ├── osint.py             # `osint` command group
 │   │   ├── hash_audit.py        # `hash` / `hashaudit` command
-│   │   └── file_fix.py          # `fix` / `filefix` command
+│   │   ├── file_fix.py          # `fix` / `filefix` command
+│   │   └── stego_kit.py         # `stego` / `stegokit` command
 │   └── tests/                   # Python unit tests
 ├── engines/
 │   ├── osint-scout/             # Go OSINT engine (domain + username + metadata + auto-pivot)
 │   ├── hash-audit/              # Go Hash Identifier & OWASP Storage Policy Auditor
 │   ├── file-fix/                # Go Corrupted Binary & Media Header Repair Engine
+│   ├── stego-kit/               # Go Steganography (LSB) & Embedded File Carving Engine
 │   ├── fastbrute/               # (planned)
 │   └── flaghunt/                # (planned) Automated flag discovery & extraction engine
 ├── templates/
@@ -36,7 +38,7 @@ make install
 make test
 ```
 
-`make install` compiles Go binaries (`bin/osint-scout`, `bin/hash-audit`, `bin/file-fix`) and installs `ctfkit`, `osint`, `hashaudit`, and `filefix` wrappers to `~/.local/bin` so you can run them from any directory.
+`make install` compiles Go binaries (`bin/osint-scout`, `bin/hash-audit`, `bin/file-fix`, `bin/stego-kit`) and installs `ctfkit` (interactive pixel-banner menu), `osint`, `hashaudit`, `filefix`, and `stegokit` wrappers to `~/.local/bin` so you can run them from any directory.
 
 ### 2. OSINT Usage (`osint`)
 
@@ -88,6 +90,17 @@ filefix ./mystery.bin --inspect
 
 # Custom output path + Markdown forensics report
 filefix ./broken.jpg -o ./restored.jpg --out-md output/fix_report.md
+```
+
+### 5. Steganography & File Carving (`stegokit`)
+
+Scan PNG/JPEG/BMP files for trailing EOF/IEND payloads, embedded file carving (`ZIP`, `PNG`, `JPEG`, `PDF`, `GIF`, `GZIP`), and pixel LSB messages (`RGB`, `R`, `G`, `B`) with automatic flag pattern highlighting:
+```bash
+# Scan an image for hidden LSB text, trailing bytes, and embedded files
+stegokit ./chall.png
+
+# Extract carved files & trailing payloads into ./chall_carved/ + Markdown report
+stegokit ./chall.png --extract --out-md output/stego.md
 ```
 
 ## OSINT Scope & Ethical Boundaries
