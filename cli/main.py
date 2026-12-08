@@ -8,6 +8,7 @@ import re
 import sys
 from pathlib import Path
 
+from cli.core.menu import run_interactive_menu
 from cli.modules import file_fix, hash_audit, osint
 
 _OSINT_SUBCOMMANDS = {"username", "domain", "meta", "sites", "-h", "--help"}
@@ -98,6 +99,8 @@ def _print_fix_quick_help() -> None:
 
 def main(argv: list[str] | None = None) -> int:
     raw_argv = list(sys.argv[1:] if argv is None else argv)
+    if not raw_argv or raw_argv == ["menu"]:
+        return run_interactive_menu(main)
     if raw_argv == ["osint"]:
         _print_osint_quick_help()
         return 0
