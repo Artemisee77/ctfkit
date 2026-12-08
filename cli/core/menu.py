@@ -31,6 +31,7 @@ MENU_ITEMS = [
     ("4", "OSINT :: Configured Sites", "Lihat daftar platform publik yang tersedia"),
     ("5", "Hash Audit :: OWASP Policy", "Identifikasi format hash & audit keamanan OWASP"),
     ("6", "File Fix :: Header & CRC Repair", "Pulihkan header/dimensi PNG, JPEG, ZIP, PDF, GIF, ELF"),
+    ("7", "Stego Kit :: LSB & File Carving", "Ekstrak data EOF/IEND, carving file tertanam, LSB PNG/BMP"),
     ("0", "Exit", "Keluar dari ctfkit"),
 ]
 
@@ -41,6 +42,7 @@ def get_engine_statuses() -> dict[str, bool]:
         "osint-scout": (BIN_DIR / "osint-scout").is_file(),
         "hash-audit": (BIN_DIR / "hash-audit").is_file(),
         "file-fix": (BIN_DIR / "file-fix").is_file(),
+        "stego-kit": (BIN_DIR / "stego-kit").is_file(),
     }
 
 
@@ -122,9 +124,9 @@ def run_interactive_menu(dispatch: Callable[[list[str]], int]) -> int:
             argv = _build_argv_for_choice(choice)
             if argv is None:
                 if con:
-                    con.print("[yellow]Pilihan tidak dikenal. Masukkan angka 0-6.[/yellow]")
+                    con.print("[yellow]Pilihan tidak dikenal. Masukkan angka 0-7.[/yellow]")
                 else:
-                    print("Pilihan tidak dikenal. Masukkan angka 0-6.")
+                    print("Pilihan tidak dikenal. Masukkan angka 0-7.")
                 continue
 
             if argv:
@@ -201,6 +203,18 @@ def _build_argv_for_choice(choice: str) -> list[str] | None:
             out_file = _ask("Custom path file hasil (kosongkan untuk <nama>_fixed.<ext>)", default="")
             if out_file:
                 argv.extend(["-o", out_file])
+        return argv
+
+    if choice == "7":
+        path = _ask("Masukkan path gambar/file (PNG/JPEG/BMP)")
+        if not path:
+            return []
+        argv = ["stego", path]
+        if _confirm("Ekstrak file tertanam & trailing bytes (--extract)?", default=True):
+            argv.append("--extract")
+        out_md = _ask("Simpan laporan Markdown? (kosongkan jika tidak)", default="")
+        if out_md:
+            argv.extend(["--out-md", out_md])
         return argv
 
     return None

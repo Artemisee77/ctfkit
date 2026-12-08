@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from cli.core.menu import run_interactive_menu
-from cli.modules import file_fix, hash_audit, osint
+from cli.modules import file_fix, hash_audit, osint, stego_kit
 
 _OSINT_SUBCOMMANDS = {"username", "domain", "meta", "sites", "-h", "--help"}
 _DOMAIN_RE = re.compile(
@@ -28,6 +28,7 @@ def build_parser() -> argparse.ArgumentParser:
     osint.register_subcommand(subparsers)
     hash_audit.register_subcommand(subparsers)
     file_fix.register_subcommand(subparsers)
+    stego_kit.register_subcommand(subparsers)
     return parser
 
 
@@ -97,6 +98,18 @@ def _print_fix_quick_help() -> None:
     )
 
 
+def _print_stego_quick_help() -> None:
+    print(
+        "ctfkit stego-kit — Quick Usage:\n"
+        "  stegokit <image_or_file> [options]       Scan trailing EOF data, embedded files, and LSB\n"
+        "  stegokit <image_or_file> --extract       Extract carved files & trailing bytes to <stem>_carved/\n\n"
+        "Examples:\n"
+        "  stegokit ./chall.png\n"
+        "  stegokit ./chall.png --extract --out-md output/stego.md\n"
+        "  stegokit ./chall.bmp --pattern 'MYCTF\\{[^}]+\\}'"
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     raw_argv = list(sys.argv[1:] if argv is None else argv)
     if not raw_argv or raw_argv == ["menu"]:
@@ -109,6 +122,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if raw_argv == ["fix"]:
         _print_fix_quick_help()
+        return 0
+    if raw_argv == ["stego"]:
+        _print_stego_quick_help()
         return 0
 
     normalized = normalize_argv(raw_argv)

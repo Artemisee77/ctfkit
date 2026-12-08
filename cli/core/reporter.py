@@ -490,6 +490,112 @@ def export_file_fix_markdown(report: dict[str, Any], out_path: str | Path) -> Pa
     return path
 
 
+def render_stego_terminal(report: dict[str, Any]) -> None:
+    """Render a stego-kit StegoReport to the terminal."""
+    findings = report.get("findings") or []
+    flags = report.get("flag_matches") or []
+    fmt = str(report.get("format", "binary")).upper()
+
+    if not HAS_RICH:
+        print(
+            f"[stego-kit] format={fmt} trailing={report.get('trailing_bytes', 0)}B "
+            f"carved={report.get('carved_count', 0)} lsb={report.get('lsb_hits', 0)}"
+        )
+        for f in findings:
+            print(f"  - [{f.get('technique')}] {f.get('location')}: {f.get('preview')}")
+        for fm in flags:
+            print(f"  * FLAG MATCH: {fm.get('match')} ({fm.get('technique')} @ {fm.get('location')})")
+        return
+
+    console = Console()
+    header = (
+        f"[bold cyan]Format:[/bold cyan] {fmt}   "
+        f"[bold cyan]Trailing:[/bold cyan] {report.get('trailing_bytes', 0)} B   "
+        f"[bold cyan]Carved:[/bold cyan] [yellow]{report.get('carved_count', 0)}[/yellow]   "
+        f"[bold cyan]LSB Hits:[/bold cyan] [green]{report.get('lsb_hits', 0)}[/green]   "
+        f"[bold cyan]Time:[/bold cyan] {report.get('duration_ms', 0)} ms"
+    )
+    console.print(Panel(header, title="[bold]ctfkit :: stego-kit (Stego & File Carving)[/bold]", expand=False))
+
+    if flags:
+        flag_lines = [
+            f"[bold green]{fm.get('match')}[/bold green]  [dim]({fm.get('technique')} @ {fm.get('location')})[/dim]"
+            for fm in flags
+        ]
+        console.print(Panel("\n".join(flag_lines), title="[bold green]Flag Matches[/bold green]", expand=False))
+
+    if not findings:
+        console.print("[dim]No trailing data, embedded files, or readable LSB messages detected.[/dim]")
+        return
+
+    table = Table(title="Stego & Carving Findings", show_lines=True)
+    table.add_column("Technique", style="bold magenta", no_wrap=True)
+    table.add_column("Location / Channel", style="cyan", no_wrap=True)
+    table.add_column("Size", justify="right")
+    table.add_column("Finding / Preview")
+
+    for item in findings:
+        size_str = f"{item.get('size_bytes', 0)} B" if item.get("size_bytes") else "-"
+        preview = str(item.get("preview", ""))
+        if item.get("extracted_path") and str(item.get("extracted_path")) not in preview:
+            preview = f"{preview}\n[green]extracted -> {item.get('extracted_path')}[/green]"
+        table.add_row(
+            str(item.get("technique", "")),
+            str(item.get("location", "")),
+            size_str,
+            preview,
+        )
+    console.print(table)
+
+
+def render_stego_markdown(report: dict[str, Any]) -> str:
+    """Build a Markdown steganography & carving report."""
+    findings = report.get("findings") or []
+    flags = report.get("flag_matches") or []
+
+    lines = [
+        f"# Steganography & File Carving Report — `{Path(str(report.get('input_path', 'file'))).name}`",
+        "",
+        f"- **Tool:** `{report.get('tool', 'stego-kit')}` v{report.get('version', '0.1.0')}",
+        f"- **Format:** `{str(report.get('format', '')).upper()}` ({report.get('file_size', 0)} bytes)",
+        f"- **SHA-256:** `{report.get('sha256', '')}`",
+        f"- **Summary:** Trailing `{report.get('trailing_bytes', 0)} B` | Carved `{report.get('carved_count', 0)}` | LSB Hits `{report.get('lsb_hits', 0)}`",
+        "",
+    ]
+
+    if flags:
+        lines.extend(["## Flag Matches", ""])
+        for fm in flags:
+            lines.append(f"- **`{fm.get('match', '')}`** (`{fm.get('technique', '')}` @ `{fm.get('location', '')}`)")
+        lines.append("")
+
+    lines.extend(["## Findings", ""])
+    if not findings:
+        lines.append("_No steganography artifacts or embedded files detected._")
+    else:
+        lines.extend([
+            "| Technique | Location | Size | Preview | Extracted Path |",
+            "| :--- | :--- | :--- | :--- | :--- |",
+        ])
+        for item in findings:
+            lines.append(
+                f"| `{item.get('technique', '')}` | `{item.get('location', '')}` | "
+                f"{item.get('size_bytes', 0)} B | {_escape_md_cell(str(item.get('preview', '')))} | "
+                f"`{item.get('extracted_path') or '-'}` |"
+            )
+
+    lines.append("")
+    return "\n".join(lines)
+
+
+def export_stego_markdown(report: dict[str, Any], out_path: str | Path) -> Path:
+    """Write Markdown stego report to disk."""
+    path = Path(out_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(render_stego_markdown(report), encoding="utf-8")
+    return path
+
+
 def _format_meta_val(v: Any) -> str:
     if isinstance(v, list):
         items = [str(x) for x in v[:5]]
