@@ -1,5 +1,10 @@
 # ctfkit — Cybersecurity & CTF Automation Toolkit
 
+[![CI](https://github.com/Artemisee77/ctfkit/actions/workflows/ci.yml/badge.svg)](https://github.com/Artemisee77/ctfkit/actions/workflows/ci.yml)
+[![Go](https://img.shields.io/badge/Go-1.24+-00ADD8?logo=go&logoColor=white)](https://go.dev/)
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 **`ctfkit`** adalah toolkit automasi *cybersecurity* & *Capture The Flag (CTF)* berbasis arsitektur **Hybrid Go Engines + Python CLI** yang dirancang untuk kecepatan tinggi, output terstruktur (Terminal Rich, JSON, Markdown + Diagram Mermaid), serta pengalaman penggunaan yang praktis lewat **menu interaktif** maupun **perintah cepat global**.
 
 > **Scope & Etika:** Seluruh modul `ctfkit` dirancang khusus untuk **latihan CTF, forensik digital, audit keamanan defensif, dan OSINT pasif berbasis data publik**. Tidak ada fitur eksploitasi aktif, bypass login/CAPTCHA, *hash cracking*, maupun pengumpulan data pribadi ilegal.
