@@ -596,6 +596,92 @@ def export_stego_markdown(report: dict[str, Any], out_path: str | Path) -> Path:
     return path
 
 
+def _extract_domain_row(report: dict[str, Any]) -> dict[str, str]:
+    by_src = {f.get("source"): f.get("metadata") or {} for f in (report.get("findings") or []) if f.get("status") == "found"}
+    dns = by_src.get("dns_records", {})
+    tls = by_src.get("tls_certificate", {})
+    web = by_src.get("http_security", {})
+    subs = by_src.get("crtsh_subdomains", {})
+    issues = [p for p in (report.get("pivots") or []) if p.get("type") == "security_issue"]
+
+    ips = _format_meta_val(dns.get("ips")) if dns.get("ips") else "-"
+    tls_days = str(tls["days_remaining"]) + "d" if "days_remaining" in tls else "-"
+    return {
+        "domain": str(report.get("seed", "")),
+        "ips": ips,
+        "spf": str(dns.get("spf", "-")),
+        "dmarc": str(dns.get("dmarc", "-")),
+        "tls_days": tls_days,
+        "headers": str(web.get("security_score", "-")),
+        "subdomains": str(subs.get("subdomains_count", 0)),
+        "issues": str(len(issues)),
+    }
+
+
+def render_domain_batch_terminal(reports: list[dict[str, Any]]) -> None:
+    """Render a unified passive security posture scorecard for multiple domains."""
+    rows = [_extract_domain_row(r) for r in reports]
+    if not HAS_RICH:
+        print(f"[osint-scout] Batch Domain Audit ({len(rows)} domains)")
+        for r in rows:
+            print(f"  - {r['domain']} | IP={r['ips']} | SPF={r['spf']} | DMARC={r['dmarc']} | Headers={r['headers']} | Issues={r['issues']}")
+        return
+
+    console = Console()
+    console.print(
+        Panel(
+            f"[bold cyan]Domains Audited:[/bold cyan] {len(rows)}   [dim]Passive DNS / TLS / OWASP Headers[/dim]",
+            title="[bold]ctfkit :: Batch Domain Security Scorecard[/bold]",
+            expand=False,
+        )
+    )
+    table = Table(show_lines=True)
+    table.add_column("Domain", style="bold cyan", no_wrap=True)
+    table.add_column("IPs", style="blue")
+    table.add_column("SPF")
+    table.add_column("DMARC")
+    table.add_column("TLS Left", justify="right")
+    table.add_column("Headers", justify="center")
+    table.add_column("Subdomains", justify="right")
+    table.add_column("Issues", justify="right", style="yellow")
+
+    for r in rows:
+        table.add_row(
+            r["domain"], r["ips"], r["spf"], r["dmarc"],
+            r["tls_days"], r["headers"], r["subdomains"], r["issues"],
+        )
+    console.print(table)
+
+
+def render_domain_batch_markdown(reports: list[dict[str, Any]]) -> str:
+    """Build a unified Markdown scorecard for batch passive domain audits."""
+    rows = [_extract_domain_row(r) for r in reports]
+    lines = [
+        "# Batch Passive Domain Security Scorecard",
+        "",
+        f"- **Total Domains Audited:** {len(rows)}",
+        "",
+        "| Domain | IPs | SPF | DMARC | TLS Left | Security Headers | Subdomains | Security Issues |",
+        "| :--- | :--- | :--- | :--- | ---: | :---: | ---: | ---: |",
+    ]
+    for r in rows:
+        lines.append(
+            f"| `{_escape_md_cell(r['domain'])}` | {_escape_md_cell(r['ips'])} | "
+            f"{_escape_md_cell(r['spf'])} | {_escape_md_cell(r['dmarc'])} | "
+            f"{r['tls_days']} | {r['headers']} | {r['subdomains']} | {r['issues']} |"
+        )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def export_domain_batch_markdown(reports: list[dict[str, Any]], out_path: str | Path) -> Path:
+    """Write batch domain Markdown scorecard to disk."""
+    path = Path(out_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(render_domain_batch_markdown(reports), encoding="utf-8")
+    return path
+
+
 def _format_meta_val(v: Any) -> str:
     if isinstance(v, list):
         items = [str(x) for x in v[:5]]

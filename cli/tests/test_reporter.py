@@ -11,6 +11,7 @@ from cli.core.reporter import (
     build_mermaid_graph,
     export_json,
     export_markdown,
+    render_domain_batch_markdown,
     render_markdown_report,
 )
 
@@ -90,6 +91,37 @@ class ReporterTests(unittest.TestCase):
             loaded = json.loads(json_path.read_text(encoding="utf-8"))
             self.assertEqual(loaded["seed"], "alice")
             self.assertIn("flowchart LR", md_path.read_text(encoding="utf-8"))
+
+
+    def test_domain_batch_markdown_scorecard(self) -> None:
+        reports = [
+            {
+                "seed": "example.com",
+                "findings": [
+                    {
+                        "source": "dns_records",
+                        "status": "found",
+                        "metadata": {"ips": ["93.184.216.34"], "spf": "strict (-all)", "dmarc": "strict (p=reject)"},
+                    },
+                    {
+                        "source": "tls_certificate",
+                        "status": "found",
+                        "metadata": {"days_remaining": 85},
+                    },
+                    {
+                        "source": "http_security",
+                        "status": "found",
+                        "metadata": {"security_score": "4/5"},
+                    },
+                ],
+                "pivots": [{"type": "security_issue", "value": "Missing CSP"}],
+            }
+        ]
+        md = render_domain_batch_markdown(reports)
+        self.assertIn("# Batch Passive Domain Security Scorecard", md)
+        self.assertIn("`example.com`", md)
+        self.assertIn("93.184.216.34", md)
+        self.assertIn("4/5", md)
 
 
 if __name__ == "__main__":

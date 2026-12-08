@@ -7,8 +7,10 @@ import sys
 from pathlib import Path
 
 from cli.core.reporter import (
+    export_domain_batch_markdown,
     export_json,
     export_markdown,
+    render_domain_batch_terminal,
     render_osint_terminal,
     render_sites_terminal,
 )
@@ -36,8 +38,9 @@ def register_subcommand(subparsers: argparse._SubParsersAction) -> None:
     p_user.set_defaults(func=_cmd_username)
 
     # osint domain
-    p_dom = osint_sub.add_parser("domain", help="Passive domain recon (DNS, SPF/DMARC, TLS, HTTP headers, crt.sh, RDAP)")
-    p_dom.add_argument("target", help="Target domain or URL (e.g. example.com or https://example.com)")
+    p_dom = osint_sub.add_parser("domain", help="Passive domain recon (single domain or batch --file)")
+    p_dom.add_argument("target", nargs="?", help="Target domain/URL (e.g. example.com) or omit when using --file")
+    p_dom.add_argument("-f", "--file", help="Path to a text file with one domain per line for batch passive audit")
     p_dom.add_argument("--timeout", default="10s", help="Per-check timeout (default: 10s)")
     p_dom.add_argument("--no-subdomains", action="store_true", help="Skip crt.sh passive subdomain lookup")
     p_dom.add_argument("--show-all", action="store_true", help="Include not_found and error rows in terminal table")
@@ -83,6 +86,17 @@ def _cmd_username(args: argparse.Namespace) -> int:
 
 
 def _cmd_domain(args: argparse.Namespace) -> int:
+    batch_file = args.file
+    if not batch_file and args.target and Path(args.target).expanduser().is_file():
+        batch_file = args.target
+
+    if batch_file:
+        return _cmd_domain_batch(Path(batch_file).expanduser().resolve(), args)
+
+    if not args.target:
+        print("Error: provide a domain/URL or --file <domains.txt>", file=sys.stderr)
+        return 2
+
     engine_args = ["domain", "--timeout", args.timeout]
     if args.no_subdomains:
         engine_args.append("--no-subdomains")
@@ -96,6 +110,48 @@ def _cmd_domain(args: argparse.Namespace) -> int:
 
     render_osint_terminal(report, show_all=True if not args.show_all else True)
     _handle_exports(report, args.out_json, args.out_md)
+    return 0
+
+
+def _cmd_domain_batch(file_path: Path, args: argparse.Namespace) -> int:
+    if not file_path.is_file():
+        print(f"Error: batch file not found: {file_path}", file=sys.stderr)
+        return 1
+
+    domains = [
+        line.strip()
+        for line in file_path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+    if not domains:
+        print(f"Error: no domains found in {file_path}", file=sys.stderr)
+        return 1
+
+    reports: list[dict] = []
+    for dom in domains:
+        engine_args = ["domain", "--timeout", args.timeout]
+        if args.no_subdomains:
+            engine_args.append("--no-subdomains")
+        engine_args.append(dom)
+        try:
+            reports.append(run_engine_json("osint-scout", engine_args))
+        except EngineError as exc:
+            reports.append({
+                "tool": "osint-scout",
+                "mode": "domain",
+                "seed": dom,
+                "findings": [],
+                "pivots": [],
+                "errors": [str(exc)],
+            })
+
+    render_domain_batch_terminal(reports)
+    if args.out_json:
+        saved = export_json({"mode": "domain_batch", "total": len(reports), "reports": reports}, args.out_json)
+        print(f"Saved JSON batch report: {saved}")
+    if args.out_md:
+        saved = export_domain_batch_markdown(reports, args.out_md)
+        print(f"Saved Markdown batch report: {saved}")
     return 0
 
 
